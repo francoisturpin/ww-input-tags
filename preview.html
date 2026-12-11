@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Input Tags — Aperçu</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    header { padding: 16px 28px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 12px; }
+    header h1 { margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #1d4ed8; color: #bfdbfe; }
+    .layout { display: grid; grid-template-columns: 1fr 340px; min-height: calc(100vh - 54px); }
+    .preview-area { padding: 32px; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+    .stage-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; font-weight: 600; }
+    .canvas { background: #f8fafc; color: #1a1a1a; border-radius: 12px; padding: 28px; width: 100%; max-width: 520px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; max-width: 520px; }
+    .row button {
+      font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    }
+    .panel { width: 100%; max-width: 520px; font-size: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 10px 14px; }
+    .panel strong { color: #38bdf8; }
+    .panel pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; color: #94a3b8; max-height: 220px; overflow: auto; }
+    .controls { border-left: 1px solid #1e293b; padding: 20px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .section-title { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #475569; font-weight: 700; padding: 10px 0 4px; }
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .control-row label { font-size: 12px; color: #cbd5e1; }
+    .control-row input[type="text"], .control-row input[type="number"] {
+      width: 140px; font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 4px;
+      background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+    }
+
+    /* ── Composant : copie des styles de src/wwElement.vue ───────────── */
+    .ww-input-tags {
+      display: flex; flex-wrap: wrap; align-items: center; box-sizing: border-box; cursor: text;
+      gap: var(--it-gap, 6px);
+      padding: var(--it-padding, 4px 8px);
+      font-size: var(--it-font-size, 14px);
+      color: var(--it-text-color, #1a1a1a);
+      background-color: var(--it-bg-color, #ffffff);
+      border-style: solid;
+      border-width: var(--it-border-width, 1px);
+      border-color: var(--it-border-color, #d1d5db);
+      border-radius: var(--it-border-radius, 6px);
+    }
+    .ww-input-tags.readonly { cursor: default; }
+    .ww-input-tags.disabled { cursor: not-allowed; opacity: 0.6; }
+    .ww-input-tags:focus-within { border-color: #3b82f6; } /* exemple de state « focus » */
+    .it-tag {
+      display: inline-flex; align-items: center; gap: 4px; max-width: 100%; box-sizing: border-box;
+      font: inherit; letter-spacing: inherit; cursor: default;
+      color: var(--it-tag-text-color, #1a1a1a);
+      background-color: var(--it-tag-bg-color, #e5e7eb);
+      border-radius: var(--it-tag-border-radius, 4px);
+      padding: var(--it-tag-padding, 2px 6px);
+    }
+    .it-tag__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .it-tag__remove {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      appearance: none; -webkit-appearance: none; margin: 0; padding: 2px; border: none; border-radius: 2px;
+      background: transparent; cursor: pointer;
+      color: var(--it-tag-remove-color, #6b7280);
+    }
+    .it-tag__remove svg { display: block; width: var(--it-tag-remove-size, 10px); height: var(--it-tag-remove-size, 10px); }
+    .it-tag__remove:hover { opacity: 0.7; }
+    .it-tag__remove:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    .it-input {
+      flex: 1 1 80px; min-width: 0; appearance: none; -webkit-appearance: none; margin: 0; padding: 2px 0;
+      border: none; outline: none; background: transparent; font: inherit; letter-spacing: inherit; color: inherit;
+    }
+    .it-input::placeholder { color: var(--it-placeholder-color, #9ca3af); opacity: 1; }
+    .it-input:disabled { cursor: not-allowed; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+  const { createApp, reactive, ref, computed, watch } = Vue;
+
+  // ── wwLib simulé : juste ce que le composant utilise ──────────────
+  window.wwLib = {
+    wwVariable: {
+      useComponentVariable({ defaultValue }) {
+        const value = ref(defaultValue);
+        return { value, setValue: (v) => { value.value = v; } };
+      },
+    },
+    wwLang: {
+      getText: (text) => (text && typeof text === 'object' ? (text.fr ?? text.en ?? '') : text),
+    },
+    getFrontDocument: () => document,
+    getFrontWindow: () => window,
+  };
+
+  // ── Composant : copie de src/wwElement.vue (à tenir alignée) ──────
+  const normalize = (raw) => {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const item of raw) {
+      let text = null;
+      if (typeof item === 'string') text = item;
+      else if (typeof item === 'number' && Number.isFinite(item)) text = String(item);
+      else if (typeof item === 'boolean') text = String(item);
+      if (text === null) continue;
+      text = text.trim();
+      if (text) out.push(text);
+    }
+    return out;
+  };
+
+  const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const InputTags = {
+    template: `
+      <div class="ww-input-tags" :class="stateClasses" role="group" @mousedown="onContainerMouseDown">
+        <span v-for="(tag, index) in tags" :key="index + '-' + tag" class="it-tag">
+          <span class="it-tag__label">{{ tag }}</span>
+          <button v-if="!isLocked" class="it-tag__remove" type="button" :aria-label="(removeLabel + ' ' + tag).trim()" @click.stop="removeAt(index)">
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </span>
+        <input ref="inputRef" class="it-input" type="text" autocomplete="off"
+          :value="draft" :placeholder="placeholder" :aria-label="placeholder || undefined"
+          :aria-required="content?.required ? 'true' : undefined"
+          :readonly="isReadonly" :disabled="isDisabled"
+          @input="onInput" @keydown="onKeydown" @paste="onPaste" @focus="onFocus" @blur="onBlur" />
+      </div>
+    `,
+    props: {
+      uid: { type: String, default: 'preview' },
+      content: { type: Object, default: () => ({}) },
+    },
+    emits: ['trigger-event'],
+    setup(props, { emit }) {
+      const { value: internalValue, setValue: setInternalValue } =
+        wwLib.wwVariable.useComponentVariable({
+          uid: props.uid,
+          name: 'value',
+          type: 'array',
+          defaultValue: normalize(props.content?.initialValue),
+        });
+
+      const tags = computed(() => (Array.isArray(internalValue.value) ? internalValue.value : []));
+
+      const inputRef = ref(null);
+      const draft = ref('');
+
+      const setDraft = (text) => {
+        draft.value = text;
+        if (inputRef.value && inputRef.value.value !== text) inputRef.value.value = text;
+      };
+
+      const initialKey = computed(() => JSON.stringify(normalize(props.content?.initialValue)));
+
+      watch(initialKey, (key) => {
+        // Echo of the component's own change (the "On change" workflow wrote event.value back
+        // into the bound variable, possibly a few ms later): nothing to realign, and the text
+        // typed in the meantime must survive.
+        if (key === JSON.stringify(tags.value)) return;
+        setInternalValue(normalize(props.content?.initialValue));
+        setDraft('');
+      });
+
+      const isEditing = computed(() => false);
+      const isDisabled = computed(() => !!props.content?.disabled);
+      const isReadonly = computed(() => !!props.content?.readonly || isEditing.value);
+      const isLocked = computed(() => isDisabled.value || isReadonly.value);
+
+      const placeholder = computed(() => {
+        const text = wwLib.wwLang.getText(props.content?.placeholder);
+        return typeof text === 'string' ? text : '';
+      });
+
+      const removeLabel = computed(() => {
+        const text = wwLib.wwLang.getText(props.content?.removeLabel);
+        return typeof text === 'string' ? text : '';
+      });
+
+      const maxItems = computed(() => {
+        const max = Math.floor(Number(props.content?.maxItems));
+        return Number.isFinite(max) && max > 0 ? max : Infinity;
+      });
+
+      const separatorList = computed(() => {
+        const raw = props.content?.separators;
+        const list = Array.isArray(raw)
+          ? raw.filter((item) => typeof item === 'string' && item.length > 0)
+          : typeof raw === 'string'
+            ? Array.from(raw).filter((char) => char.trim() !== '')
+            : [];
+        return [...new Set(list)].map(escapeRegExp);
+      });
+
+      const separatorRegex = computed(() =>
+        separatorList.value.length ? new RegExp(separatorList.value.join('|')) : null
+      );
+
+      const pasteRegex = computed(() => new RegExp([...separatorList.value, '\\r?\\n', '\\r'].join('|')));
+
+      const fire = (name, event) => emit('trigger-event', { name, event });
+
+      const addMany = (texts) => {
+        const next = [...tags.value];
+        const added = [];
+        for (const raw of texts) {
+          const text = typeof raw === 'string' ? raw.trim() : '';
+          if (!text) continue;
+          if (next.length >= maxItems.value) break;
+          if (!props.content?.allowDuplicates) {
+            const lower = text.toLowerCase();
+            if (next.some((tag) => tag.toLowerCase() === lower)) continue;
+          }
+          next.push(text);
+          added.push(text);
+        }
+        if (!added.length) return;
+        setInternalValue(next);
+        fire('change', { value: [...next] });
+        for (const text of added) fire('add', { value: [...next], added: text });
+      };
+
+      const removeAt = (index) => {
+        if (isLocked.value) return;
+        if (index < 0 || index >= tags.value.length) return;
+        const next = [...tags.value];
+        const [removed] = next.splice(index, 1);
+        setInternalValue(next);
+        fire('change', { value: [...next] });
+        fire('remove', { value: [...next], removed });
+        inputRef.value?.focus?.();
+      };
+
+      const commitDraft = () => {
+        const text = draft.value;
+        setDraft('');
+        addMany(separatorRegex.value ? text.split(separatorRegex.value) : [text]);
+      };
+
+      const onInput = (event) => {
+        const text = event?.target?.value ?? '';
+        draft.value = text;
+        if (isLocked.value || event?.isComposing) return;
+        if (separatorRegex.value?.test(text)) {
+          const parts = text.split(separatorRegex.value);
+          const rest = parts.pop() ?? '';
+          addMany(parts);
+          setDraft(rest.replace(/^\s+/, ''));
+        }
+      };
+
+      const onKeydown = (event) => {
+        if (event?.isComposing) return;
+        if (event?.key === 'Enter') {
+          event.preventDefault();
+          if (!isLocked.value) commitDraft();
+          return;
+        }
+        if (event?.key === 'Backspace' && !event.repeat && draft.value === '' && !isLocked.value && tags.value.length) {
+          event.preventDefault();
+          removeAt(tags.value.length - 1);
+        }
+      };
+
+      const onPaste = (event) => {
+        const text = event?.clipboardData?.getData?.('text') ?? '';
+        if (!text || !pasteRegex.value.test(text)) return;
+        event.preventDefault();
+        if (isLocked.value) return;
+        const current = draft.value;
+        const start = event?.target?.selectionStart ?? current.length;
+        const end = event?.target?.selectionEnd ?? start;
+        const parts = `${current.slice(0, start)}${text}${current.slice(end)}`.split(pasteRegex.value);
+        setDraft('');
+        addMany(parts);
+      };
+
+      const onFocus = () => fire('focus', null);
+
+      const onBlur = () => {
+        if (!isLocked.value) commitDraft();
+        fire('blur', null);
+      };
+
+      const onContainerMouseDown = (event) => {
+        if (isEditing.value) return;
+        if (event?.target === inputRef.value) return;
+        event?.preventDefault?.();
+        if (!isDisabled.value) inputRef.value?.focus?.();
+      };
+
+      const setValue = (value) => {
+        setInternalValue(normalize(value));
+        setDraft('');
+      };
+
+      const resetValue = () => setValue(props.content?.initialValue);
+
+      const focusInput = () => {
+        if (!isDisabled.value) inputRef.value?.focus?.();
+      };
+
+      const stateClasses = computed(() => ({
+        filled: tags.value.length > 0,
+        readonly: !!props.content?.readonly,
+        disabled: isDisabled.value,
+      }));
+
+      return {
+        tags, draft, inputRef, placeholder, removeLabel, isDisabled, isReadonly, isLocked, stateClasses,
+        removeAt, onInput, onKeydown, onPaste, onFocus, onBlur, onContainerMouseDown,
+        setValue, resetValue, focusInput,
+      };
+    },
+  };
+
+  // ── App de test ───────────────────────────────────────────────────
+  const STYLE_VARS = {
+    fontSize: '--it-font-size', textColor: '--it-text-color', backgroundColor: '--it-bg-color',
+    placeholderColor: '--it-placeholder-color', borderColor: '--it-border-color',
+    borderWidth: '--it-border-width', borderRadius: '--it-border-radius', padding: '--it-padding',
+    gap: '--it-gap', tagBackgroundColor: '--it-tag-bg-color', tagTextColor: '--it-tag-text-color',
+    tagBorderRadius: '--it-tag-border-radius', tagPadding: '--it-tag-padding',
+    tagRemoveIconSize: '--it-tag-remove-size', tagRemoveIconColor: '--it-tag-remove-color',
+  };
+
+  const app = createApp({
+    components: { InputTags },
+    template: `
+      <header>
+        <h1>Input Tags</h1>
+        <span class="badge">WeWeb Component — Aperçu local</span>
+      </header>
+      <div class="layout">
+        <div class="preview-area">
+          <span class="stage-label">Composant (dans un &lt;form&gt;)</span>
+          <form class="canvas" @submit.prevent="submits++">
+            <div :style="cssVars">
+              <input-tags ref="tagsRef" uid="p1" :content="config" @trigger-event="onEvent" />
+            </div>
+          </form>
+
+          <span class="stage-label">initialValue changé de l'extérieur</span>
+          <div class="row">
+            <button id="ext-two" type="button" @click="config.initialValue = ['François', 'Mathieu']">["François","Mathieu"]</button>
+            <button id="ext-same" type="button" @click="config.initialValue = [...normalizeForDemo(config.initialValue)]">même contenu, nouveau tableau</button>
+            <button id="ext-empty-array" type="button" @click="config.initialValue = []">[]</button>
+            <button id="ext-empty-string" type="button" @click="config.initialValue = ''">""</button>
+            <button id="ext-null" type="button" @click="config.initialValue = null">null</button>
+            <button id="ext-mixed" type="button" @click="config.initialValue = [' A ', 3, null, {}, '', true]">[" A ",3,null,{},"",true]</button>
+          </div>
+
+          <span class="stage-label">Actions</span>
+          <div class="row">
+            <button id="act-reset" type="button" @click="tagsRef.resetValue()">Reset value</button>
+            <button id="act-set" type="button" @click="tagsRef.setValue(['Set', 'Value'])">Set value ["Set","Value"]</button>
+            <button id="act-focus" type="button" @click="tagsRef.focusInput()">Focus element</button>
+            <button id="wire" type="button" @click="wired = !wired">Câblage « On change » → initialValue : {{ wired ? 'oui' : 'non' }}</button>
+            <button id="clear-log" type="button" @click="log.length = 0">Vider le journal</button>
+          </div>
+
+          <div class="panel">
+            <strong>Variable value</strong> : <span id="value">{{ JSON.stringify(tagsRef?.tags ?? []) }}</span>
+            · <strong>submits du formulaire</strong> : <span id="submits">{{ submits }}</span>
+          </div>
+          <div class="panel">
+            <strong>Triggers</strong> (<span id="log-count">{{ log.length }}</span>)
+            <pre id="log">{{ log.join('\\n') }}</pre>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="section-title">Réglages</div>
+          <div class="control-row"><label>placeholder</label><input type="text" v-model="config.placeholder" /></div>
+          <div class="control-row"><label>separators</label><input id="c-separators" type="text" v-model="config.separators" /></div>
+          <div class="control-row"><label>maxItems</label><input id="c-max" type="number" min="0" v-model.number="config.maxItems" /></div>
+          <div class="control-row"><label>allowDuplicates</label><input id="c-dup" type="checkbox" v-model="config.allowDuplicates" /></div>
+          <div class="control-row"><label>readonly</label><input id="c-readonly" type="checkbox" v-model="config.readonly" /></div>
+          <div class="control-row"><label>disabled</label><input id="c-disabled" type="checkbox" v-model="config.disabled" /></div>
+          <div class="control-row"><label>required</label><input type="checkbox" v-model="config.required" /></div>
+          <div class="section-title">Styles</div>
+          <div class="control-row" v-for="(cssVar, key) in STYLE_VARS" :key="key">
+            <label>{{ key }}</label><input type="text" v-model="config[key]" />
+          </div>
+        </div>
+      </div>
+    `,
+    setup() {
+      const config = reactive({
+        initialValue: [],
+        placeholder: { en: 'Type a name…', fr: 'Saisir un nom…' },
+        removeLabel: { en: 'Remove', fr: 'Retirer' },
+        separators: ',;',
+        maxItems: 0,
+        allowDuplicates: false,
+        readonly: false,
+        disabled: false,
+        required: false,
+        fontSize: '14px', textColor: '#1a1a1a', backgroundColor: '#ffffff', placeholderColor: '#9ca3af',
+        borderColor: '#d1d5db', borderWidth: '1px', borderRadius: '6px', padding: '4px 8px', gap: '6px',
+        tagBackgroundColor: '#e5e7eb', tagTextColor: '#1a1a1a', tagBorderRadius: '4px', tagPadding: '2px 6px',
+        tagRemoveIconSize: '10px', tagRemoveIconColor: '#6b7280',
+      });
+
+      const tagsRef = ref(null);
+      const log = reactive([]);
+      const submits = ref(0);
+      // Simule le workflow « On change » qui écrit event.value dans la variable liée à initialValue.
+      const wired = ref(false);
+
+      const onEvent = ({ name, event }) => {
+        log.push(`${name} ${event ? JSON.stringify(event) : ''}`.trim());
+        if (wired.value && name === 'change') config.initialValue = event.value;
+      };
+
+      const cssVars = computed(() =>
+        Object.fromEntries(Object.entries(STYLE_VARS).map(([key, cssVar]) => [cssVar, config[key]]))
+      );
+
+      return { config, tagsRef, log, submits, wired, onEvent, cssVars, STYLE_VARS, normalizeForDemo: normalize };
+    },
+  });
+
+  app.mount('#app');
+</script>
+</body>
+</html>
