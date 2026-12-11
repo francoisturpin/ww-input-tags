@@ -291,8 +291,8 @@ export default {
     // rejects a shorthand such as "6px 10px" with "Value not in the list".
     padding: {
       // "Field padding" rather than "Padding": WeWeb's native Spacing section already
-      // shows a Padding control. Both apply to the root; this one is the component's
-      // own default and follows states and breakpoints through the css() hook.
+      // shows a Padding control, which owns the root's padding. This one applies to the
+      // inner field wrapper (.it-field) and follows states and breakpoints through css().
       label: { en: 'Field padding' },
       type: 'Text',
       section: 'style',

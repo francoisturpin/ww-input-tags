@@ -40,9 +40,7 @@
 
     /* ── Composant : copie des styles de src/wwElement.vue ───────────── */
     .ww-input-tags {
-      display: flex; flex-wrap: wrap; align-items: center; box-sizing: border-box; cursor: text;
-      gap: var(--it-gap, 6px);
-      padding: var(--it-padding, 4px 8px);
+      display: flex; box-sizing: border-box; cursor: text;
       font-size: var(--it-font-size, 14px);
       color: var(--it-text-color, #1a1a1a);
       background-color: var(--it-bg-color, #ffffff);
@@ -50,6 +48,11 @@
       border-width: var(--it-border-width, 1px);
       border-color: var(--it-border-color, #d1d5db);
       border-radius: var(--it-border-radius, 6px);
+    }
+    .it-field {
+      display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; min-width: 0; box-sizing: border-box;
+      gap: var(--it-gap, 6px);
+      padding: var(--it-padding, 4px 8px);
     }
     .ww-input-tags.readonly { cursor: default; }
     .ww-input-tags.disabled { cursor: not-allowed; opacity: 0.6; }
@@ -122,6 +125,7 @@
   const InputTags = {
     template: `
       <div class="ww-input-tags" :class="stateClasses" role="group" @mousedown="onContainerMouseDown">
+        <div class="it-field">
         <span v-for="(tag, index) in tags" :key="index + '-' + tag" class="it-tag">
           <span class="it-tag__label">{{ tag }}</span>
           <button v-if="!isLocked" class="it-tag__remove" type="button" :aria-label="(removeLabel + ' ' + tag).trim()" @click.stop="removeAt(index)">
@@ -129,10 +133,11 @@
           </button>
         </span>
         <input ref="inputRef" class="it-input" type="text" autocomplete="off"
-          :value="draft" :placeholder="placeholder" :aria-label="placeholder || undefined"
+          :value="draft" :placeholder="tags.length ? undefined : placeholder" :aria-label="placeholder || undefined"
           :aria-required="content?.required ? 'true' : undefined"
           :readonly="isReadonly" :disabled="isDisabled"
           @input="onInput" @keydown="onKeydown" @paste="onPaste" @focus="onFocus" @blur="onBlur" />
+        </div>
       </div>
     `,
     props: {

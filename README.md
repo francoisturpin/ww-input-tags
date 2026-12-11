@@ -38,7 +38,7 @@ Toutes sont bindables et réactives en direct dans l'éditeur.
 | Propriété | Type | Défaut | Rôle |
 | --- | --- | --- | --- |
 | `initialValue` | Array | `[]` | Valeur initiale. Toute valeur qui n'est pas un tableau (`""`, `null`, `undefined`, une chaîne) vaut `[]`. Les nombres et booléens sont convertis en chaînes, les autres entrées écartées, les chaînes vides retirées. |
-| `placeholder` | Text traduisible | `""` | Texte de l'input vide. |
+| `placeholder` | Text traduisible | `""` | Texte de l'input tant qu'il n'y a aucune puce ; il disparaît dès la première. |
 | `removeLabel` | Text traduisible | `Remove` / `Retirer` | Libellé accessible du bouton de retrait ; le texte de la puce est ajouté à la suite. |
 | `separators` | Text | `,;` | Chaque caractère est un séparateur (les espaces sont ignorés). Lier un tableau (`[" ", "\|"]`) pour un espace ou un séparateur de plusieurs caractères. Vide : Entrée et perte de focus seulement. |
 | `maxItems` | Number | `0` | Nombre maximal de puces ; `0` ou vide : sans limite. Une valeur initiale plus longue n'est pas tronquée, seuls les ajouts sont bloqués. |
@@ -72,6 +72,10 @@ states et les breakpoints.
 
 La police, la graisse et l'interlettrage sont hérités : ils se règlent avec la section Typography
 native de WeWeb. La racine n'a ni largeur ni hauteur figées.
+
+`padding` et `gap` s'appliquent à un conteneur interne (`.it-field`), pas à la racine : le padding
+de la racine appartient à la section Spacing native de WeWeb, qui l'emporte sur la feuille de style
+du composant. Les deux s'additionnent ; laisser le padding natif à 0 pour ne régler que celui-ci.
 
 ### States
 

@@ -5,6 +5,9 @@
     role="group"
     @mousedown="onContainerMouseDown"
   >
+    <!-- The padding lives on this inner wrapper, not on the root: WeWeb's native Spacing
+         styles own the root's padding and override a value set from the stylesheet. -->
+    <div class="it-field">
     <span v-for="(tag, index) in tags" :key="`${index}-${tag}`" class="it-tag">
       <span class="it-tag__label">{{ tag }}</span>
       <button
@@ -26,7 +29,7 @@
       type="text"
       autocomplete="off"
       :value="draft"
-      :placeholder="placeholder"
+      :placeholder="tags.length ? undefined : placeholder"
       :aria-label="placeholder || undefined"
       :aria-required="content?.required ? 'true' : undefined"
       :readonly="isReadonly"
@@ -37,6 +40,7 @@
       @focus="onFocus"
       @blur="onBlur"
     />
+    </div>
   </div>
 </template>
 
@@ -314,12 +318,8 @@ export default {
 
 .ww-input-tags {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   box-sizing: border-box;
   cursor: text;
-  gap: var(--it-gap, 6px);
-  padding: var(--it-padding, 4px 8px);
   font-size: var(--it-font-size, 14px);
   color: var(--it-text-color, #1a1a1a);
   background-color: var(--it-bg-color, #ffffff);
@@ -327,6 +327,17 @@ export default {
   border-width: var(--it-border-width, 1px);
   border-color: var(--it-border-color, #d1d5db);
   border-radius: var(--it-border-radius, 6px);
+}
+
+.it-field {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  box-sizing: border-box;
+  gap: var(--it-gap, 6px);
+  padding: var(--it-padding, 4px 8px);
 }
 
 .ww-input-tags.readonly {
